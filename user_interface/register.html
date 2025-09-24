@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register - Sports Club</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Sports Club – Registration</h2>
+    <form id="registerForm" enctype="multipart/form-data">
+      <label>First Name <input type="text" id="firstName" required pattern="[A-Za-z]{2,}" /></label>
+      <label>Last Name <input type="text" id="lastName" required pattern="[A-Za-z]{2,}" /></label>
+      <label>Email <input type="email" id="email" required /></label>
+      <label>Email ID <input type="email" id="emailId" required /></label>
+      <label>Date of Birth <input type="date" id="dob" required /></label>
+      <label>Gender
+        <select id="gender" required>
+          <option value="">Select</option>
+          <option>Male</option><option>Female</option><option>Other</option>
+        </select>
+      </label>
+      <label>Mobile Number
+        <input type="tel" id="mobile" pattern="[5-9][0-9]{9}" maxlength="10" placeholder="Starts 5-9, 10 digits" required />
+      </label>
+      <label>Password
+        <input type="password" id="regPassword" minlength="8" required />
+      </label>
+      <label>Confirm Password
+        <input type="password" id="confirmPassword" minlength="8" required />
+      </label>
+      <label>Upload ID Proof
+        <input type="file" id="idFile" accept="image/*,.pdf" required />
+      </label>
+      <div class="otp-section">
+        <label>OTP
+          <input type="text" id="otp" maxlength="6" required />
+        </label>
+        <button type="button" id="sendOtpBtn">Send OTP</button>
+      </div>
+      <div class="captcha-box">
+        <span id="captchaText"></span>
+        <input type="text" id="captchaInput" placeholder="Enter captcha" required />
+      </div>
+      <button type="submit">Register</button>
+    </form>
+    <p id="msg"></p>
+    <hr />
+    <p style="text-align:center;">Already registered? <a href="/login">Login</a></p>
+  </div>
+
+  <!-- Hidden login placeholders for script bindings -->
+  <div style="display:none;">
+    <form id="loginForm">
+      <input id="loginEmail" type="email" />
+      <input id="loginPassword" type="password" />
+    </form>
+    <p id="loginMsg"></p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>

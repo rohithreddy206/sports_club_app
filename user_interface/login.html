@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login - Sports Club</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <label>Email <input type="email" id="loginEmail" required /></label>
+      <label>Password <input type="password" id="loginPassword" required /></label>
+      <button type="submit">Login</button>
+    </form>
+    <p id="loginMsg"></p>
+    <hr />
+    <p style="text-align:center;">Need an account?
+      <a href="/register">Go to Registration</a>
+    </p>
+  </div>
+
+  <!-- Hidden registration placeholders so script.js event bindings succeed -->
+  <div style="display:none;">
+    <form id="registerForm" enctype="multipart/form-data">
+      <input id="firstName" /><input id="lastName" />
+      <input id="email" /><input id="emailId" />
+      <input id="dob" /><select id="gender"><option></option></select>
+      <input id="mobile" /><input id="idFile" type="file" />
+      <input id="otp" /><button id="sendOtpBtn" type="button"></button>
+      <span id="captchaText"></span><input id="captchaInput" />
+    </form>
+    <p id="msg"></p>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
