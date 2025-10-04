@@ -6,11 +6,22 @@ import string
 import smtplib
 import os
 import re
+from twilio.rest import Client
+from dotenv import load_dotenv
 
 # Change: configure static folder so style.css, script.js, index.html are served
 app = Flask(__name__, static_folder='.', static_url_path='')
 app.secret_key = os.urandom(24)
 CORS(app)
+
+# Load .env file
+load_dotenv()
+
+# Twilio configuration (read from environment, not hardcoded)
+TWILIO_SID = os.environ.get('TWILIO_ACCOUNT_SID')
+TWILIO_AUTH_TOKEN = os.environ.get('TWILIO_AUTH_TOKEN')
+TWILIO_PHONE_NUMBER = os.environ.get('TWILIO_FROM_NUMBER')
+twilio_client = Client(TWILIO_SID, TWILIO_AUTH_TOKEN)
 
 # In-memory stores (for demo)
 users = {}
@@ -26,6 +37,20 @@ def generate_captcha():
     chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
     return ''.join(random.choices(chars, k=6))
 
+# Helper: Send SMS via Twilio
+def send_sms(to, body):
+    try:
+        message = twilio_client.messages.create(
+            to=f"+91{to}",  # Change +91 if you need a different country code
+            from_=TWILIO_PHONE_NUMBER,  # Must be a Twilio SMS-enabled number
+            body=body
+        )
+        print(f"Twilio SID: {message.sid}")  # Optional: log message SID for debugging
+        return True
+    except Exception as e:
+        print(f"Error sending SMS: {e}")
+        return False
+
 @app.route('/send_otp', methods=['POST'])
 def send_otp():
     data = request.json
@@ -36,10 +61,12 @@ def send_otp():
     method = data.get('method', 'email')
     otp = generate_otp()
     otp_store[contact] = otp
-    # For demo: print OTP instead of sending
-    print(f"OTP for {contact}: {otp}")
-    # TODO: Integrate with SMS/email provider
-    return jsonify({'success': True, 'message': 'OTP sent.'})
+    # Remove demo print, send OTP via SMS using Twilio only
+    sms_sent = send_sms(contact, f"Your OTP for Sports Club registration is: {otp}")
+    if sms_sent:
+        return jsonify({'success': True, 'message': 'OTP sent.'})
+    else:
+        return jsonify({'success': False, 'message': 'Failed to send OTP.'}), 500
 
 @app.route('/verify_otp', methods=['POST'])
 def verify_otp():
