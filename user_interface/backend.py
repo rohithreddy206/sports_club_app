@@ -9,7 +9,6 @@ import re
 from twilio.rest import Client
 from dotenv import load_dotenv
 
-# Change: configure static folder so style.css, script.js, index.html are served
 app = Flask(__name__, static_folder='.', static_url_path='')
 app.secret_key = os.urandom(24)
 CORS(app)
@@ -143,3 +142,4 @@ def serve_login():
 if __name__ == '__main__':
     # Now visiting /register or /login shows separate pages
     app.run(debug=True)
+    
