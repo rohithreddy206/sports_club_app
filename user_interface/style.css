@@ -20,6 +20,7 @@ label {
 }
 input,
 select,
+textarea,
 button {
   width: 100%;
   padding: 10px 12px;
@@ -31,9 +32,16 @@ button {
   transition: border 0.2s;
 }
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   border: 1.5px solid #4f8cff;
   outline: none;
+}
+
+textarea {
+  font-family: "Segoe UI", Arial, sans-serif;
+  resize: vertical;
+  min-height: 60px;
 }
 button {
   background: linear-gradient(90deg, #4f8cff 0%, #38e6b0 100%);

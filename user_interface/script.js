@@ -118,6 +118,24 @@ document
       msg.textContent = "Enter a valid 10-digit mobile (starts 5-9).";
       return;
     }
+    // Sport Preference
+    const sportPreference = document.getElementById("sportPreference").value;
+    if (!sportPreference) {
+      msg.textContent = "Please select your sport preference.";
+      return;
+    }
+    // Membership Type
+    const membershipType = document.getElementById("membershipType").value;
+    if (!membershipType) {
+      msg.textContent = "Please select your membership type.";
+      return;
+    }
+    // Emergency Contact (optional but if provided, must be valid)
+    const emergencyContact = document.getElementById("emergencyContact").value.trim();
+    if (emergencyContact && !/^[5-9]\d{9}$/.test(emergencyContact)) {
+      msg.textContent = "Enter a valid emergency contact number (10 digits, starts 5-9).";
+      return;
+    }
     // Added: password & confirm password validation
     const regPassword = document.getElementById("regPassword").value;
     const confirmPassword = document.getElementById("confirmPassword").value;
@@ -166,24 +184,50 @@ document
       return;
     }
 
-    // Registration (Backend)
+    // Registration (Backend) - First create user account, then save membership details
     try {
+      // Step 1: Create user account
       const regRes = await fetch("/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email,
-          password: regPassword, // changed: use chosen password
+          password: regPassword,
           captcha: captchaInput,
           captcha_id: captchaId,
         }),
       });
       const regData = await regRes.json();
+      
       if (regData.success) {
-        msg.style.color = "green";
-        msg.textContent = "Registration successful!";
-        e.target.reset();
-        fetchCaptcha();
+        // Step 2: Save membership details
+        const membershipRes = await fetch("/submit_membership", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            first_name: firstName,
+            last_name: lastName,
+            email: email,
+            phone: mobile,
+            date_of_birth: document.getElementById("dob").value,
+            sport_preference: document.getElementById("sportPreference").value,
+            membership_type: document.getElementById("membershipType").value,
+            emergency_contact: document.getElementById("emergencyContact").value,
+            address: document.getElementById("address").value
+          }),
+        });
+        const membershipData = await membershipRes.json();
+        
+        if (membershipData.success) {
+          msg.style.color = "green";
+          msg.textContent = "Registration and membership application successful!";
+          e.target.reset();
+          fetchCaptcha();
+        } else {
+          msg.style.color = "orange";
+          msg.textContent = "User account created, but membership details failed: " + membershipData.message;
+          fetchCaptcha();
+        }
       } else {
         msg.textContent = regData.message || "Registration failed.";
         fetchCaptcha();
