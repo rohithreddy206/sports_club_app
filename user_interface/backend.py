@@ -6,9 +6,9 @@ import string
 import smtplib
 import os
 import re
-import sqlite3
 from twilio.rest import Client
 from dotenv import load_dotenv
+from database import create_user, get_user_by_email, create_sports_member
 
 app = Flask(__name__, static_folder='.', static_url_path='')
 app.secret_key = os.urandom(24)
@@ -16,52 +16,6 @@ CORS(app)
 
 # Load .env file
 load_dotenv()
-
-# Database configuration
-DB_FILE = "sports_club.db"
-
-# Database helper functions
-def get_db_connection():
-    conn = sqlite3.connect(DB_FILE)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-def create_tables():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    
-    # Create users table
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS users(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            email TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    
-    # Create sports club members table (adjust fields as per your form)
-    cursor.execute("""
-        CREATE TABLE IF NOT EXISTS sports_members(
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            first_name VARCHAR(50) NOT NULL,
-            last_name VARCHAR(50) NOT NULL,
-            email TEXT UNIQUE NOT NULL,
-            phone VARCHAR(15) NOT NULL,
-            date_of_birth DATE,
-            sport_preference VARCHAR(100),
-            membership_type VARCHAR(50),
-            emergency_contact VARCHAR(15),
-            address TEXT,
-            created_at TEXT DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-    
-    conn.commit()
-    conn.close()
-
-# Initialize database on startup
-create_tables()
 
 # Twilio configuration (read from environment, not hardcoded)
 TWILIO_SID = os.environ.get('TWILIO_ACCOUNT_SID')
@@ -151,22 +105,14 @@ def register():
         return jsonify({'success': False, 'message': 'Invalid captcha.'}), 400
     
     # Check if user already exists in database
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT id FROM users WHERE email = ?", (email,))
-    if cursor.fetchone():
-        conn.close()
+    if get_user_by_email(email):
         return jsonify({'success': False, 'message': 'User already exists.'}), 400
     
     # Insert new user into database
     hashed = generate_password_hash(password)
-    try:
-        cursor.execute("INSERT INTO users (email, password_hash) VALUES (?, ?)", (email, hashed))
-        conn.commit()
-        conn.close()
+    if create_user(email, hashed):
         return jsonify({'success': True, 'message': 'Registered successfully.'})
-    except sqlite3.Error as e:
-        conn.close()
+    else:
         return jsonify({'success': False, 'message': 'Registration failed.'}), 500
 
 @app.route('/login', methods=['POST'])
@@ -176,16 +122,70 @@ def login():
     password = data.get('password')
     
     # Get user from database
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT password_hash FROM users WHERE email = ?", (email,))
-    user = cursor.fetchone()
-    conn.close()
+    user = get_user_by_email(email)
     
     if not user or not check_password_hash(user['password_hash'], password):
         return jsonify({'success': False, 'message': 'Invalid credentials.'}), 400
     
     return jsonify({'success': True, 'message': 'Login successful.'})
+
+@app.route('/generate_captcha', methods=['GET'])
+def get_captcha():
+    captcha = generate_captcha()
+    captcha_id = ''.join(random.choices(string.ascii_letters + string.digits, k=12))
+    captcha_store[captcha_id] = captcha
+    return jsonify({'captcha': captcha, 'captcha_id': captcha_id})
+
+# New route to handle sports club membership form submission
+@app.route('/submit_membership', methods=['POST'])
+def submit_membership():
+    data = request.json
+    
+    # Extract form data
+    first_name = data.get('first_name')
+    last_name = data.get('last_name')
+    email = data.get('email')
+    phone = data.get('phone')
+    date_of_birth = data.get('date_of_birth')
+    sport_preference = data.get('sport_preference')
+    membership_type = data.get('membership_type')
+    emergency_contact = data.get('emergency_contact')
+    address = data.get('address')
+    
+    # Basic validation
+    if not all([first_name, last_name, email, phone]):
+        return jsonify({'success': False, 'message': 'Required fields missing.'}), 400
+    
+    # Insert into database
+    member_id = create_sports_member(
+        first_name, last_name, email, phone, date_of_birth, 
+        sport_preference, membership_type, emergency_contact, address
+    )
+    
+    if member_id:
+        return jsonify({
+            'success': True, 
+            'message': 'Membership application submitted successfully!',
+            'member_id': member_id
+        })
+    else:
+        return jsonify({'success': False, 'message': 'Email already registered or database error.'}), 400
+
+# Add route to serve the UI root page
+@app.route('/')
+def serve_index():
+    return app.send_static_file('index.html')
+
+@app.route('/register')
+def serve_register():
+    return app.send_static_file('register.html')
+
+@app.route('/login')
+def serve_login():
+    return app.send_static_file('login.html')
+
+if __name__ == '__main__':
+    app.run(debug=True)
 
 @app.route('/generate_captcha', methods=['GET'])
 def get_captcha():
@@ -244,22 +244,22 @@ def submit_membership():
         conn.close()
         return jsonify({'success': False, 'message': 'Database error occurred.'}), 500
 
-# Route to get all members (for admin purposes)
-@app.route('/get_members', methods=['GET'])
-def get_members():
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    cursor.execute("SELECT * FROM sports_members ORDER BY created_at DESC")
-    members = [dict(row) for row in cursor.fetchall()]
-    conn.close()
-    
-    return jsonify({'success': True, 'members': members})
-
 # Add route to serve the UI root page
 @app.route('/')
 def serve_index():
     return app.send_static_file('index.html')     # changed: redirect to dedicated register page
 
+@app.route('/register')
+def serve_register():
+    return app.send_static_file('register.html')
+
+@app.route('/login')
+def serve_login():
+    return app.send_static_file('login.html')
+
+if __name__ == '__main__':
+    # Now visiting /register or /login shows separate pages
+    app.run(debug=True)
 @app.route('/register')
 def serve_register():
     return app.send_static_file('register.html')
